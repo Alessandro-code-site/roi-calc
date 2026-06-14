@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Assessment Tool — ROI Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold-light:#d9ad29;
+    --gold-mid:#b08c14;
+    --gold-dark:#73610a;
+    --gold-deep:#5e4f06;
+    --navy:#1b1b2f;
+    --cream:#fdeec9;
+    --field:#fbf7ee;
+    --ink-soft:#6f6a5c;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:'Poppins',system-ui,sans-serif;
+    background:#ffffff;
+    color:var(--navy);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  .page{max-width:760px;margin:0 auto;padding:56px 24px 80px;position:relative;}
+
+  /* checkerboard corner accents */
+  .checker{position:fixed;width:120px;height:120px;pointer-events:none;z-index:0;}
+  .checker.tl{top:0;left:0;}
+  .checker.br{bottom:0;right:0;transform:rotate(180deg);}
+  .checker i{position:absolute;width:18px;height:18px;}
+  .checker i:nth-child(1){top:0;left:0;background:var(--gold-mid);}
+  .checker i:nth-child(2){top:18px;left:18px;background:var(--cream);}
+  .checker i:nth-child(3){top:0;left:36px;background:var(--cream);}
+  .checker i:nth-child(4){top:36px;left:36px;background:var(--gold-mid);}
+  .checker i:nth-child(5){top:18px;left:54px;background:var(--gold-light);}
+  .checker i:nth-child(6){top:54px;left:18px;background:var(--cream);}
+
+  header{text-align:center;margin-bottom:42px;position:relative;z-index:1;}
+  h1{
+    font-size:clamp(19px,3.4vw,26px);
+    font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    display:inline-block;position:relative;padding-bottom:10px;
+  }
+  h1::after{
+    content:"";position:absolute;left:50%;transform:translateX(-50%);
+    bottom:0;width:72px;height:4px;border-radius:2px;background:var(--gold-mid);
+  }
+  .subtitle{font-size:clamp(14px,2.6vw,18px);font-weight:500;margin-top:14px;}
+
+  /* ---------- pill list (intro) ---------- */
+  .pills{display:flex;flex-direction:column;gap:14px;margin:34px 0 10px;position:relative;z-index:1;}
+  .pill{
+    display:flex;align-items:center;gap:16px;
+    width:min(420px,92%);
+    padding:16px 22px;border-radius:999px;color:#fff;
+    background:linear-gradient(95deg,var(--gold-light),var(--gold-dark));
+    box-shadow:0 6px 14px rgba(0,0,0,.16);
+    opacity:0;transform:translateY(14px);
+    animation:rise .55s ease forwards;
+  }
+  .pill:nth-child(odd){align-self:flex-start;}
+  .pill:nth-child(even){
+    align-self:flex-end;flex-direction:row-reverse;text-align:right;
+    background:linear-gradient(265deg,var(--gold-light),var(--gold-dark));
+  }
+  .pill:nth-child(1){animation-delay:.05s}.pill:nth-child(2){animation-delay:.15s}
+  .pill:nth-child(3){animation-delay:.25s}.pill:nth-child(4){animation-delay:.35s}
+  .pill:nth-child(5){animation-delay:.45s}
+  @keyframes rise{to{opacity:1;transform:none}}
+  .pill .ic{
+    flex:none;width:46px;height:46px;border-radius:50%;
+    background:var(--gold-deep);display:grid;place-items:center;
+  }
+  .pill .ic svg{width:24px;height:24px;}
+  .pill p{font-size:13px;font-weight:600;line-height:1.45;}
+
+  /* ---------- form ---------- */
+  .card{
+    position:relative;z-index:1;margin-top:44px;
+    background:#fff;border:1.5px solid #efe6cf;border-radius:26px;
+    padding:34px clamp(20px,5vw,44px) 40px;
+    box-shadow:0 10px 30px rgba(115,97,10,.08);
+  }
+  .card h2{font-size:17px;font-weight:600;text-align:center;margin-bottom:26px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 22px;}
+  @media(max-width:560px){.grid{grid-template-columns:1fr;}}
+  label{display:block;font-size:12.5px;font-weight:600;margin-bottom:7px;}
+  .inp{position:relative;}
+  .inp span{
+    position:absolute;left:18px;top:50%;transform:translateY(-50%);
+    color:var(--ink-soft);font-size:14px;
+  }
+  input,select{
+    width:100%;padding:13px 18px;border-radius:999px;
+    border:1.5px solid var(--gold-mid);background:var(--field);
+    font:inherit;font-size:14px;color:var(--navy);outline:none;
+    transition:box-shadow .15s,border-color .15s;
+  }
+  .inp input{padding-left:34px;}
+  input:focus,select:focus{border-color:var(--gold-light);box-shadow:0 0 0 3px rgba(217,173,41,.25);}
+  .btn-row{text-align:center;margin-top:30px;}
+  button{
+    font:inherit;font-weight:700;font-size:15px;letter-spacing:.08em;
+    color:#fff;border:none;cursor:pointer;
+    padding:16px 46px;border-radius:999px;
+    background:linear-gradient(95deg,var(--gold-light),var(--gold-dark));
+    box-shadow:0 6px 16px rgba(115,97,10,.35);
+    transition:transform .15s,box-shadow .15s;
+  }
+  button:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(115,97,10,.4);}
+  button:focus-visible{outline:3px solid var(--gold-light);outline-offset:3px;}
+
+  /* ---------- results ---------- */
+  #results{display:none;margin-top:50px;position:relative;z-index:1;}
+  #results.show{display:block;}
+  #results h2{
+    text-align:center;font-size:19px;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;margin-bottom:6px;
+  }
+  #results .note{text-align:center;font-size:13px;color:var(--ink-soft);margin-bottom:26px;}
+  .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:560px){.rgrid{grid-template-columns:1fr;}}
+  .rcard{
+    border-radius:24px;color:#fff;padding:22px 24px;
+    background:linear-gradient(120deg,var(--gold-light),var(--gold-dark));
+    box-shadow:0 6px 14px rgba(0,0,0,.16);
+    opacity:0;transform:translateY(14px);animation:rise .5s ease forwards;
+  }
+  .rcard:nth-child(even){background:linear-gradient(240deg,var(--gold-light),var(--gold-dark));}
+  .rcard:nth-child(2){animation-delay:.08s}.rcard:nth-child(3){animation-delay:.16s}
+  .rcard:nth-child(4){animation-delay:.24s}.rcard:nth-child(5){animation-delay:.32s}
+  .rcard.wide{grid-column:1/-1;}
+  @media(max-width:560px){.rcard.wide{grid-column:auto;}}
+  .rtop{display:flex;align-items:center;gap:14px;margin-bottom:10px;}
+  .rtop .ic{flex:none;width:42px;height:42px;border-radius:50%;background:var(--gold-deep);display:grid;place-items:center;}
+  .rtop .ic svg{width:22px;height:22px;}
+  .rtop .big{font-size:30px;font-weight:700;line-height:1;}
+  .rcard p{font-size:12.5px;font-weight:600;line-height:1.5;}
+  .disclaimer{margin-top:22px;text-align:center;font-size:11px;color:var(--ink-soft);}
+  @media (prefers-reduced-motion:reduce){.pill,.rcard{animation:none;opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="checker tl"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="checker br"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<div class="page">
+  <header>
+    <h1>Business Assessment Tool</h1>
+    <p class="subtitle">Interactive ROI Calculator Allowing Businesses to Estimate</p>
+  </header>
+
+  <!-- intro pills, matching the mockup -->
+  <div class="pills">
+    <div class="pill">
+      <p>Potential operational<br>efficiency improvements</p>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none"><path d="M19.4 13c.04-.32.06-.65.06-1s-.02-.68-.07-1l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.73-1l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.63.26-1.21.6-1.74 1l-2.39-.96a.5.5 0 0 0-.61.22L2.66 8.78a.5.5 0 0 0 .12.64L4.81 11c-.05.32-.07.65-.07 1s.02.68.07 1l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.38.3.61.22l2.39-.96c.53.4 1.11.74 1.74 1l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54a7.3 7.3 0 0 0 1.73-1l2.39.96c.23.08.49-.01.61-.22l1.92-3.32a.5.5 0 0 0-.12-.64L19.4 13Zm-7.4 2.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z" fill="#fff"/></svg></div>
+    </div>
+    <div class="pill">
+      <p>Revenue enhancement<br>opportunities</p>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 6v12M15 8.5c0-1.1-1.34-2-3-2s-3 .9-3 2 1.34 2 3 2 3 .9 3 2-1.34 2-3 2-3-.9-3-2" stroke="#73610a" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+    </div>
+    <div class="pill">
+      <p>Cost reduction and<br>optimization potential</p>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 7v9m0 0 4-4m-4 4-4-4" stroke="#73610a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="pill">
+      <p>Technology ROI projections<br>and implementation timelines</p>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="#fff" stroke-width="1.8"/><path d="M12 9.5V13l2.5 2.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M9 4h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+    </div>
+    <div class="pill">
+      <p>Strategic growth impact<br>analysis</p>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="13" width="4" height="7" fill="#fff"/><rect x="10" y="8" width="4" height="12" fill="#fff"/><rect x="16" y="4" width="4" height="16" fill="#fff"/></svg></div>
+    </div>
+  </div>
+
+  <!-- inputs -->
+  <section class="card">
+    <h2>Tell us about your business</h2>
+    <div class="grid">
+      <div>
+        <label for="rev">Annual revenue</label>
+        <div class="inp"><span>$</span><input id="rev" type="text" inputmode="numeric" value="5,000,000"></div>
+      </div>
+      <div>
+        <label for="emp">Number of employees</label>
+        <div class="inp" style="--pad:0"><input id="emp" type="text" inputmode="numeric" value="120" style="padding-left:18px"></div>
+      </div>
+      <div>
+        <label for="opex">Annual operating costs</label>
+        <div class="inp"><span>$</span><input id="opex" type="text" inputmode="numeric" value="3,200,000"></div>
+      </div>
+      <div>
+        <label for="tech">Planned technology investment</label>
+        <div class="inp"><span>$</span><input id="tech" type="text" inputmode="numeric" value="250,000"></div>
+      </div>
+      <div>
+        <label for="ind">Industry</label>
+        <select id="ind">
+          <option value="1.15">Healthcare</option>
+          <option value="1.05">Professional services</option>
+          <option value="1.10">Manufacturing</option>
+          <option value="1.20">Technology</option>
+          <option value="1.00">Retail</option>
+          <option value="1.08">Other</option>
+        </select>
+      </div>
+      <div>
+        <label for="auto">Current process automation</label>
+        <select id="auto">
+          <option value="1.25">Mostly manual</option>
+          <option value="1.10" selected>Partially automated</option>
+          <option value="0.85">Highly automated</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row"><button id="calc">CALCULATE MY ROI</button></div>
+  </section>
+
+  <!-- results -->
+  <section id="results" aria-live="polite">
+    <h2>Your ROI Assessment</h2>
+    <p class="note">Estimated results based on your inputs</p>
+    <div class="rgrid">
+      <div class="rcard">
+        <div class="rtop">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none"><path d="M19.4 13c.04-.32.06-.65.06-1s-.02-.68-.07-1l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.73-1l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.63.26-1.21.6-1.74 1l-2.39-.96a.5.5 0 0 0-.61.22L2.66 8.78a.5.5 0 0 0 .12.64L4.81 11c-.05.32-.07.65-.07 1s.02.68.07 1l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.38.3.61.22l2.39-.96c.53.4 1.11.74 1.74 1l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54a7.3 7.3 0 0 0 1.73-1l2.39.96c.23.08.49-.01.61-.22l1.92-3.32a.5.5 0 0 0-.12-.64L19.4 13Zm-7.4 2.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z" fill="#fff"/></svg></div>
+          <span class="big" id="r-eff">—</span>
+        </div>
+        <p id="r-eff-sub">Operational efficiency gain</p>
+      </div>
+      <div class="rcard">
+        <div class="rtop">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 6v12M15 8.5c0-1.1-1.34-2-3-2s-3 .9-3 2 1.34 2 3 2 3 .9 3 2-1.34 2-3 2-3-.9-3-2" stroke="#73610a" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <span class="big" id="r-rev">—</span>
+        </div>
+        <p>Revenue enhancement opportunity per year</p>
+      </div>
+      <div class="rcard">
+        <div class="rtop">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 7v9m0 0 4-4m-4 4-4-4" stroke="#73610a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <span class="big" id="r-cost">—</span>
+        </div>
+        <p>Annual cost reduction and optimization potential</p>
+      </div>
+      <div class="rcard">
+        <div class="rtop">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="#fff" stroke-width="1.8"/><path d="M12 9.5V13l2.5 2.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <span class="big" id="r-roi">—</span>
+        </div>
+        <p id="r-roi-sub">3-year technology ROI</p>
+      </div>
+      <div class="rcard wide">
+        <div class="rtop">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="13" width="4" height="7" fill="#fff"/><rect x="10" y="8" width="4" height="12" fill="#fff"/><rect x="16" y="4" width="4" height="16" fill="#fff"/></svg></div>
+          <span class="big" id="r-growth">—</span>
+        </div>
+        <p>Strategic growth impact multiplier over 5 years</p>
+      </div>
+    </div>
+    <p class="disclaimer">Estimates are illustrative, based on industry benchmark ranges. A full assessment refines these figures for your organization.</p>
+  </section>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const num = el => parseFloat(el.value.replace(/[^0-9.]/g,'')) || 0;
+  const money = v => v >= 1e6 ? '$' + (v/1e6).toFixed(1) + 'M' : '$' + Math.round(v/1e3) + 'K';
+
+  // live thousands formatting on money fields
+  ['rev','opex','tech'].forEach(id=>{
+    $(id).addEventListener('input', e=>{
+      const raw = e.target.value.replace(/[^0-9]/g,'');
+      e.target.value = raw ? Number(raw).toLocaleString('en-US') : '';
+    });
+  });
+
+  $('calc').addEventListener('click', ()=>{
+    const rev  = num($('rev'));
+    const emp  = num($('emp'));
+    const opex = num($('opex'));
+    const tech = num($('tech'));
+    const ind  = parseFloat($('ind').value);
+    const auto = parseFloat($('auto').value);
+
+    if(!rev || !opex || !tech){
+      alert('Enter annual revenue, operating costs, and technology investment to calculate.');
+      return;
+    }
+
+    // benchmark-style estimates
+    const effPct      = Math.min(35, Math.round(12 * ind * auto));          // efficiency gain %
+    const hoursSaved  = Math.round(emp * 2080 * (effPct/100) * 0.18);       // productive hours recovered
+    const revGain     = rev  * 0.05 * ind * (auto > 1 ? 1.15 : 1);          // revenue enhancement
+    const costSave    = opex * 0.06 * auto;                                  // cost reduction
+    const threeYrVal  = (revGain * 0.5 + costSave) * 3;                      // conservative 3-yr value
+    const roiPct      = Math.round(((threeYrVal - tech) / tech) * 100);
+    const payback     = Math.max(3, Math.round(tech / ((revGain*0.5 + costSave)/12)));
+    const growth      = (1 + (effPct/100) * 0.4 + 0.05 * ind) ** 5;
+
+    $('r-eff').textContent    = effPct + '%';
+    $('r-eff-sub').textContent= 'Operational efficiency gain — ≈ ' + hoursSaved.toLocaleString() + ' hours recovered per year';
+    $('r-rev').textContent    = money(revGain);
+    $('r-cost').textContent   = money(costSave);
+    $('r-roi').textContent    = roiPct + '%';
+    $('r-roi-sub').textContent= '3-year technology ROI — payback in ~' + payback + ' months';
+    $('r-growth').textContent = growth.toFixed(1) + 'x';
+
+    const res = $('results');
+    res.classList.add('show');
+    res.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+</script>
+</body>
+</html>
